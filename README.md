@@ -73,7 +73,7 @@ communicates with a backend API that performs text preprocessing and
 summarization.
 
 ```mermaid
-flowchart TD
+graph TD
   A[User Browser] --> B[Frontend (React / Next.js)]
   B --> C[FastAPI Backend]
   C --> D[Text Preprocessing]

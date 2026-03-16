@@ -73,25 +73,13 @@ communicates with a backend API that performs text preprocessing and
 summarization.
 
 ```mermaid
-User Browser
-      │
-      ▼
-Frontend (React / Next.js)
-      │
-      ▼
-FastAPI Backend
-      │
-      ▼
-Text Preprocessing
-      │
-      ▼
-Transformer Model (BART / T5)
-      │
-      ▼
-Generated Summary
-      │
-      ▼
-Response to Frontend
+flowchart TD
+  A[User Browser] --> B[Frontend (React / Next.js)]
+  B --> C[FastAPI Backend]
+  C --> D[Text Preprocessing]
+  D --> E[Transformer Model (BART / T5)]
+  E --> F[Generated Summary]
+  F --> G[Response to Frontend]
 ```
 
 ---

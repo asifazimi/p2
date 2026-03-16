@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+transformers
+torch
+sentence-transformers
+nltk
+spacy
+scikit-learn
+networkx
+rouge-score
+bert-score
+pandas
+numpy

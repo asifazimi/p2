@@ -1,3 +1,7 @@
 export default function Home() {
-  return <div>Home - Text Summarization</div>;
+  return (
+    <div className="text-2xl font-bold text-blue-600">
+      Home - Text Summarization
+    </div>
+  );
 }

@@ -210,9 +210,7 @@ I --> J[Abstractive Summary]
     │       ├── components/
     │       └── services/
     │
-    ├── models/
-    ├── data/
-    └── docs/
+    └── data/
 
 ---
 
@@ -256,7 +254,7 @@ pip install -r requirements.txt
 # Run Backend
 
 ```bash
-uvicorn backend.app.main:app --reload
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 API Docs:
@@ -283,40 +281,21 @@ Application:
 
 POST `/summarize`
 
-Use **`mode`** (or equivalent field in your API contract) to choose
-**`extractive`** or **`abstractive`**. For extractive calls, `model` may
-select the ranking strategy or be ignored; for abstractive calls, `model`
-selects BART, T5, etc.
+Simple `curl` test:
 
-**Abstractive**
-
-```json
-{
-  "text": "Long article text...",
-  "mode": "abstractive",
-  "model": "bart",
-  "max_length": 120
-}
+```bash
+curl -X POST "http://127.0.0.1:8000/summarize" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Your long article text goes here..."
+  }'
 ```
 
-**Extractive**
+Example response:
 
 ```json
 {
-  "text": "Long article text...",
-  "mode": "extractive",
-  "model": "textrank",
-  "max_sentences": 5
-}
-```
-
-Response (shape can be extended with `mode` and source spans for
-extractive results)
-
-```json
-{
-  "summary": "Summary text (verbatim sentences for extractive, generated for abstractive)",
-  "mode": "abstractive"
+  "summary": "Generated summary text."
 }
 ```
 
@@ -350,3 +329,4 @@ Evaluation metrics:
 Mohammad Asif Azimi\
 University of Vienna\
 Practical Course 2 Project
+Supervisor: Mag. Mag. Dr. Werner Winiwarter

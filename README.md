@@ -328,5 +328,5 @@ Evaluation metrics:
 
 Mohammad Asif Azimi\
 University of Vienna\
-Practical Course 2 Project
+Practical Course 2 Project\
 Supervisor: Mag. Mag. Dr. Werner Winiwarter

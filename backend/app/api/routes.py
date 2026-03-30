@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -13,17 +15,29 @@ async def health():
 
 class SummarizeRequest(BaseModel):
   text: str = Field(..., min_length=1)
+  mode: Literal["extractive", "abstractive"] = "abstractive"
+
+
+class ExtractiveSegment(BaseModel):
+  text: str
+  selected: bool
 
 
 class SummarizeResponse(BaseModel):
   summary: str
+  segments: list[ExtractiveSegment] | None = None
 
 
 @router.post("/summarize", response_model=SummarizeResponse)
 async def summarize_text(payload: SummarizeRequest):
   try:
-    summary = summarize(payload.text)
-    return SummarizeResponse(summary=summary)
+    result = summarize(payload.text, mode=payload.mode)
+    seg_models = (
+      [ExtractiveSegment(**s) for s in result.segments]
+      if result.segments
+      else None
+    )
+    return SummarizeResponse(summary=result.summary, segments=seg_models)
   except ValueError as exc:
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   except Exception as exc:

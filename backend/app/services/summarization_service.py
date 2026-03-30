@@ -1,11 +1,30 @@
+from dataclasses import dataclass
+
 import torch
 
 from ..models.model_loader import DEFAULT_BART_MODEL, load_model
 from ..preprocessing.text_processor import process_text
+from .extractive_summarizer import ExtractiveSegment, extractive_summarize
 
 #  Flow: preprocess text -> tokenize -> generate summary with BART -> decode output
 
-def summarize(text: str, model_name: str = DEFAULT_BART_MODEL) -> str:
+
+@dataclass
+class SummarizeResult:
+  summary: str
+  segments: list[ExtractiveSegment] | None = None
+
+
+def summarize(
+  text: str,
+  *,
+  mode: str = "abstractive",
+  model_name: str = DEFAULT_BART_MODEL,
+) -> SummarizeResult:
+  if mode == "extractive":
+    summary, segments = extractive_summarize(text)
+    return SummarizeResult(summary=summary, segments=segments)
+
   processed_text = process_text(text)
   tokenizer, model = load_model(model_name)
 
@@ -28,5 +47,6 @@ def summarize(text: str, model_name: str = DEFAULT_BART_MODEL) -> str:
     )
 
   decoded = tokenizer.decode(summary_ids[0], skip_special_tokens=True)
-  return decoded if isinstance(decoded, str) else decoded[0]
+  out = decoded if isinstance(decoded, str) else decoded[0]
+  return SummarizeResult(summary=out, segments=None)
 

@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.routes import router as api_router
+from .models.model_loader import preload_models
 
 
 app = FastAPI(
@@ -19,4 +20,9 @@ app.add_middleware(
 
 
 app.include_router(api_router)
+
+
+@app.on_event("startup")
+async def startup_event() -> None:
+  preload_models()
 

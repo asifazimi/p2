@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from ..models.model_loader import DEFAULT_MODEL_KEY, ModelKey
 from ..services.summarization_service import summarize
 
 router = APIRouter()
@@ -16,6 +17,7 @@ async def health():
 class SummarizeRequest(BaseModel):
   text: str = Field(..., min_length=1)
   mode: Literal["extractive", "abstractive"] = "abstractive"
+  model: ModelKey = DEFAULT_MODEL_KEY
 
 
 class ExtractiveSegment(BaseModel):
@@ -31,7 +33,7 @@ class SummarizeResponse(BaseModel):
 @router.post("/summarize", response_model=SummarizeResponse)
 async def summarize_text(payload: SummarizeRequest):
   try:
-    result = summarize(payload.text, mode=payload.mode)
+    result = summarize(payload.text, mode=payload.mode, model_key=payload.model)
     seg_models = (
       [ExtractiveSegment(**s) for s in result.segments]
       if result.segments

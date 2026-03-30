@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ModelSelector from "../components/ModelSelector";
 import TextInput from "../components/TextInput";
 import SummaryOutput from "../components/SummaryOutput";
 import api from "../services/api";
@@ -6,6 +7,7 @@ import api from "../services/api";
 export default function Home() {
   const [text, setText] = useState("");
   const [mode, setMode] = useState("abstractive");
+  const [model, setModel] = useState("bart");
   const [summary, setSummary] = useState("");
   const [segments, setSegments] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -22,7 +24,8 @@ export default function Home() {
     setSegments(null);
 
     try {
-      const response = await api.post("/summarize", { text, mode });
+      const payload = { text, mode, model };
+      const response = await api.post("/summarize", payload);
       setSummary(response.data.summary ?? "");
       setSegments(
         mode === "extractive" && Array.isArray(response.data.segments)
@@ -61,6 +64,19 @@ export default function Home() {
           <option value="abstractive">Abstractive</option>
         </select>
       </div>
+
+      {mode === "abstractive" ? (
+        <div className="flex flex-col gap-1">
+          <label htmlFor="summary-model" className="text-sm text-gray-700">
+            Model
+          </label>
+          <ModelSelector
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            disabled={loading}
+          />
+        </div>
+      ) : null}
 
       <button
         className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"

@@ -1,8 +1,9 @@
 from dataclasses import dataclass
+from typing import Any, cast
 
 import torch
 
-from ..models.model_loader import DEFAULT_BART_MODEL, load_model
+from ..models.model_loader import DEFAULT_MODEL_KEY, ModelKey, load_model
 from ..preprocessing.text_processor import process_text
 from .extractive_summarizer import ExtractiveSegment, extractive_summarize
 
@@ -19,18 +20,21 @@ def summarize(
   text: str,
   *,
   mode: str = "abstractive",
-  model_name: str = DEFAULT_BART_MODEL,
+  model_key: ModelKey = DEFAULT_MODEL_KEY,
 ) -> SummarizeResult:
   if mode == "extractive":
     summary, segments = extractive_summarize(text)
     return SummarizeResult(summary=summary, segments=segments)
 
   processed_text = process_text(text)
-  tokenizer, model = load_model(model_name)
+  model_bundle = load_model(model_key)
+  tokenizer = model_bundle.tokenizer
+  model = cast(Any, model_bundle.model)
+  source_text = f"{model_bundle.prompt_prefix}{processed_text}"
 
   model_device = next(model.parameters()).device
   inputs = tokenizer(
-    [processed_text],
+    [source_text],
     max_length=1024,
     truncation=True,
     return_tensors="pt",

@@ -22,6 +22,12 @@ corresponding summary.
 
 ---
 
+## Demo Video
+
+[![Watch the demo](https://cdn.loom.com/sessions/thumbnails/cc98d4d9354b4eb998e70d5b97ad95ed-with-play.gif)](https://www.loom.com/share/cc98d4d9354b4eb998e70d5b97ad95ed)
+
+---
+
 # Features ✨
 
 ### Core Features

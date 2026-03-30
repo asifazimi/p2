@@ -8,6 +8,8 @@ export default function Home() {
   const [text, setText] = useState("");
   const [mode, setMode] = useState("abstractive");
   const [model, setModel] = useState("bart");
+  const [length, setLength] = useState("medium");
+  const [topK, setTopK] = useState(3);
   const [summary, setSummary] = useState("");
   const [segments, setSegments] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -24,7 +26,10 @@ export default function Home() {
     setSegments(null);
 
     try {
-      const payload = { text, mode, model };
+      const payload =
+        mode === "abstractive"
+          ? { text, mode, model, length }
+          : { text, mode, model, length, top_k: topK };
       const response = await api.post("/summarize", payload);
       setSummary(response.data.summary ?? "");
       setSegments(
@@ -66,13 +71,49 @@ export default function Home() {
       </div>
 
       {mode === "abstractive" ? (
+        <>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="summary-model" className="text-sm text-gray-700">
+              Model
+            </label>
+            <ModelSelector
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+              disabled={loading}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="summary-length" className="text-sm text-gray-700">
+              Summary length
+            </label>
+            <select
+              id="summary-length"
+              className="max-w-xs rounded border border-gray-300 bg-white px-3 py-2 text-sm"
+              value={length}
+              onChange={(event) => setLength(event.target.value)}
+              disabled={loading}
+            >
+              <option value="short">Short</option>
+              <option value="medium">Medium</option>
+              <option value="long">Long</option>
+            </select>
+          </div>
+        </>
+      ) : null}
+
+      {mode === "extractive" ? (
         <div className="flex flex-col gap-1">
-          <label htmlFor="summary-model" className="text-sm text-gray-700">
-            Model
+          <label htmlFor="top-k" className="text-sm text-gray-700">
+            Number of sentences (top_k)
           </label>
-          <ModelSelector
-            value={model}
-            onChange={(event) => setModel(event.target.value)}
+          <input
+            id="top-k"
+            type="number"
+            min={1}
+            max={20}
+            className="max-w-xs rounded border border-gray-300 bg-white px-3 py-2 text-sm"
+            value={topK}
+            onChange={(event) => setTopK(Number(event.target.value) || 1)}
             disabled={loading}
           />
         </div>

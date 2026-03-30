@@ -142,7 +142,7 @@ def _score_and_top_k(
   return set(top_indices)
 
 
-def extractive_summarize(text: str) -> tuple[str, list[ExtractiveSegment]]:
+def extractive_summarize(text: str, top_k: int | None = None) -> tuple[str, list[ExtractiveSegment]]:
   """
   Frequency-based extractive summary: score sentences by sum of word
   frequencies (excluding common stopwords), take top k, restore order.
@@ -159,7 +159,12 @@ def extractive_summarize(text: str) -> tuple[str, list[ExtractiveSegment]]:
     return processed, [seg]
 
   n = len(sentences)
-  k = _pick_k(n)
+  if top_k is None:
+    k = _pick_k(n)
+  else:
+    if top_k < 1:
+      raise ValueError("top_k must be at least 1.")
+    k = min(top_k, n)
   if k >= n:
     chosen_indices = set(range(n))
     summary = _join_sentences(sentences)

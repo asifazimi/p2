@@ -9,6 +9,14 @@ from .extractive_summarizer import ExtractiveSegment, extractive_summarize
 
 #  Flow: preprocess text -> tokenize -> generate summary with BART -> decode output
 
+LengthKey = str
+
+_LENGTH_CONFIG: dict[LengthKey, tuple[int, int]] = {
+  "short": (18, 70),
+  "medium": (30, 130),
+  "long": (60, 220),
+}
+
 
 @dataclass
 class SummarizeResult:
@@ -21,16 +29,22 @@ def summarize(
   *,
   mode: str = "abstractive",
   model_key: ModelKey = DEFAULT_MODEL_KEY,
+  length: LengthKey = "medium",
+  top_k: int | None = None,
 ) -> SummarizeResult:
   if mode == "extractive":
-    summary, segments = extractive_summarize(text)
+    summary, segments = extractive_summarize(text, top_k=top_k)
     return SummarizeResult(summary=summary, segments=segments)
+
+  if length not in _LENGTH_CONFIG:
+    raise ValueError("length must be one of: short, medium, long.")
 
   processed_text = process_text(text)
   model_bundle = load_model(model_key)
   tokenizer = model_bundle.tokenizer
   model = cast(Any, model_bundle.model)
   source_text = f"{model_bundle.prompt_prefix}{processed_text}"
+  min_length, max_length = _LENGTH_CONFIG[length]
 
   model_device = next(model.parameters()).device
   inputs = tokenizer(
@@ -45,8 +59,8 @@ def summarize(
     summary_ids = model.generate(
       **inputs,
       num_beams=4,
-      max_length=130,
-      min_length=30,
+      max_length=max_length,
+      min_length=min_length,
       early_stopping=True,
     )
 

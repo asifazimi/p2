@@ -24,9 +24,7 @@ corresponding summary.
 
 ## Demo Video
 
-[![Watch the demo](https://cdn.loom.com/sessions/thumbnails/cc98d4d9354b4eb998e70d5b97ad95ed-with-play.gif)](https://www.loom.com/share/cc98d4d9354b4eb998e70d5b97ad95ed)
-
----
+[![Watch the demo](assets/demo.png)](https://www.loom.com/share/f488e0ea6cf349799ac70972675879b8)
 
 # Features ✨
 

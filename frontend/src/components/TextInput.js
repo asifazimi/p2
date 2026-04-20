@@ -1,10 +1,11 @@
-export default function TextInput({ value, onChange }) {
+export default function TextInput({ value, onChange, disabled = false }) {
   return (
     <textarea
-      className="w-full min-h-40 rounded border border-gray-300 p-3"
+      className="form-control min-h-48"
       placeholder="Enter text to summarize"
       value={value}
       onChange={onChange}
+      disabled={disabled}
     />
   );
 }

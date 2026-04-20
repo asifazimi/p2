@@ -1,3 +1,87 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-800 antialiased;
+  }
+}
+
+@layer components {
+  .app-shell {
+    @apply min-h-screen bg-gradient-to-b from-slate-100 via-slate-50 to-white py-8 sm:py-12;
+  }
+
+  .app-container {
+    @apply mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 sm:px-6;
+  }
+
+  .surface-card {
+    @apply rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm backdrop-blur-sm sm:p-6;
+  }
+
+  .status-pill {
+    @apply inline-flex w-fit rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700;
+  }
+
+  .section-heading {
+    @apply space-y-1;
+  }
+
+  .section-title {
+    @apply text-lg font-semibold text-slate-900;
+  }
+
+  .section-subtitle {
+    @apply text-sm text-slate-500;
+  }
+
+  .field-group {
+    @apply flex flex-col gap-1.5;
+  }
+
+  .field-label {
+    @apply text-sm font-medium text-slate-700;
+  }
+
+  .form-control {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
+  }
+
+  .primary-btn {
+    @apply inline-flex w-fit items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-indigo-300;
+  }
+
+  .secondary-btn {
+    @apply inline-flex w-fit items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-300;
+  }
+
+  .summary-panel {
+    @apply relative min-h-28 rounded-2xl border border-slate-200 bg-slate-50 p-4 pb-12 text-sm text-slate-700;
+  }
+
+  .copy-btn {
+    @apply absolute bottom-3 right-3 rounded-lg border border-slate-200 bg-white/95 p-2 transition hover:bg-slate-50;
+  }
+
+  .alert-warning {
+    @apply rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900;
+  }
+
+  .metric-grid {
+    @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .metric-card {
+    @apply rounded-xl border border-slate-200 bg-slate-50 px-4 py-3;
+  }
+
+  .metric-label {
+    @apply text-xs font-medium uppercase tracking-wide text-slate-500;
+  }
+
+  .metric-value {
+    @apply mt-1 text-lg font-semibold text-slate-900;
+  }
+}

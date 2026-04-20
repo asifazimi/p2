@@ -314,6 +314,96 @@ Evaluation metrics:
 - ROUGE-L
 - BERTScore
 
+Combined evaluation endpoint:
+
+POST `/evaluate`
+
+Frontend flow:
+
+1. Enter source text
+2. Click **Summarize**
+3. Paste reference summary
+4. Click **Evaluate**
+5. View ROUGE and BERTScore results
+
+Simple `curl` test:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/evaluate" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "summary": "The city opened new bike lanes to reduce traffic and improve air quality.",
+    "reference": "New bike lanes were introduced in the city to lower traffic congestion and improve the quality of the air."
+  }'
+```
+
+Example response:
+
+```json
+{
+  "rouge": {
+    "rouge_1": 0.52,
+    "rouge_2": 0.34,
+    "rouge_l": 0.48
+  },
+  "bertscore": {
+    "precision": 0.9132,
+    "recall": 0.9076,
+    "f1": 0.9104
+  }
+}
+```
+
+ROUGE endpoint:
+
+POST `/evaluate/rouge`
+
+Simple `curl` test:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/evaluate/rouge" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "summary": "The city opened new bike lanes to reduce traffic and improve air quality.",
+    "reference": "New bike lanes were introduced in the city to lower traffic congestion and improve the quality of the air."
+  }'
+```
+
+Example response:
+
+```json
+{
+  "rouge_1": 0.52,
+  "rouge_2": 0.34,
+  "rouge_l": 0.48
+}
+```
+
+BERTScore endpoint:
+
+POST `/evaluate/bertscore`
+
+Simple `curl` test:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/evaluate/bertscore" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "summary": "The city opened new bike lanes to reduce traffic and improve air quality.",
+    "reference": "New bike lanes were introduced in the city to lower traffic congestion and improve the quality of the air."
+  }'
+```
+
+Example response:
+
+```json
+{
+  "precision": 0.9132,
+  "recall": 0.9076,
+  "f1": 0.9104
+}
+```
+
 ---
 
 # Future Improvements

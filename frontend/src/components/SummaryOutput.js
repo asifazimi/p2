@@ -1,19 +1,64 @@
-export default function SummaryOutput({ summary, segments }) {
+import { FiCheck, FiCopy } from "react-icons/fi";
+
+export default function SummaryOutput({
+  summary,
+  segments,
+  onCopy,
+  copyStatus = "idle",
+  loading = false,
+}) {
   const hasHighlight = Array.isArray(segments) && segments.length > 0;
+  const showCopyControl = typeof onCopy === "function";
+  const titleMap = {
+    idle: "Copy summary",
+    copied: "Copied",
+    empty: "No summary to copy",
+    error: "Copy failed",
+  };
+  const title = titleMap[copyStatus] || "Copy summary";
+  const iconColorClass =
+    copyStatus === "copied" ? "text-emerald-600" : "text-gray-700";
+  const CopyIcon = copyStatus === "copied" ? FiCheck : FiCopy;
+
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <div className="h-4 w-40 animate-pulse rounded bg-slate-200" />
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="h-3 w-full animate-pulse rounded bg-slate-200" />
+          <div className="h-3 w-11/12 animate-pulse rounded bg-slate-200" />
+          <div className="h-3 w-10/12 animate-pulse rounded bg-slate-200" />
+          <div className="h-3 w-8/12 animate-pulse rounded bg-slate-200" />
+        </div>
+      </div>
+    );
+  }
 
   if (hasHighlight) {
     return (
-      <div className="w-full space-y-2">
-        <p className="text-xs text-gray-600">
-          Full text — <mark className="bg-amber-200 rounded px-0.5">highlighted</mark>{" "}
+      <div className="w-full space-y-3">
+        <p className="text-xs text-slate-500">
+          Full text —{" "}
+          <mark className="rounded bg-amber-200 px-1 py-0.5">highlighted</mark>{" "}
           sentences are the extractive summary.
         </p>
-        <div className="min-h-24 rounded border border-gray-300 p-3 whitespace-pre-wrap leading-relaxed">
+        <div className="summary-panel whitespace-pre-wrap leading-relaxed">
+          {showCopyControl ? (
+            <button
+              type="button"
+              className={`copy-btn ${iconColorClass}`}
+              onClick={onCopy}
+              title={title}
+              aria-label={title}
+            >
+              <CopyIcon size={15} />
+            </button>
+          ) : null}
           {segments.map((seg, i) => (
             <span key={i}>
               {i > 0 ? " " : null}
               {seg.selected ? (
-                <mark className="bg-amber-200 rounded px-0.5">{seg.text}</mark>
+                <mark className="rounded bg-amber-200 px-1 py-0.5">{seg.text}</mark>
               ) : (
                 <span>{seg.text}</span>
               )}
@@ -25,7 +70,18 @@ export default function SummaryOutput({ summary, segments }) {
   }
 
   return (
-    <div className="w-full min-h-24 rounded border border-gray-300 p-3 whitespace-pre-wrap">
+    <div className="summary-panel whitespace-pre-wrap">
+      {showCopyControl ? (
+        <button
+          type="button"
+          className={`copy-btn ${iconColorClass}`}
+          onClick={onCopy}
+          title={title}
+          aria-label={title}
+        >
+          <CopyIcon size={15} />
+        </button>
+      ) : null}
       {summary || "Summary will appear here."}
     </div>
   );

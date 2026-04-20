@@ -32,6 +32,28 @@ class SummarizeResponse(BaseModel):
   segments: list[ExtractiveSegment] | None = None
 
 
+class RougeEvaluationRequest(BaseModel):
+  summary: str = Field(..., min_length=1)
+  reference: str = Field(..., min_length=1)
+
+
+class RougeEvaluationResponse(BaseModel):
+  rouge_1: float
+  rouge_2: float
+  rouge_l: float
+
+
+class BertScoreEvaluationResponse(BaseModel):
+  precision: float
+  recall: float
+  f1: float
+
+
+class EvaluationResponse(BaseModel):
+  rouge: RougeEvaluationResponse
+  bertscore: BertScoreEvaluationResponse
+
+
 @router.post("/summarize", response_model=SummarizeResponse)
 async def summarize_text(payload: SummarizeRequest):
   try:
@@ -53,3 +75,67 @@ async def summarize_text(payload: SummarizeRequest):
   except Exception as exc:
     raise HTTPException(status_code=500, detail="Failed to summarize text.") from exc
 
+
+@router.post("/evaluate/rouge", response_model=RougeEvaluationResponse)
+async def evaluate_rouge_scores(payload: RougeEvaluationRequest):
+  try:
+    from ..evaluation.rouge_eval import evaluate as evaluate_rouge
+
+    scores = evaluate_rouge(summary=payload.summary, reference=payload.reference)
+    return RougeEvaluationResponse(**scores)
+  except ModuleNotFoundError as exc:
+    raise HTTPException(
+      status_code=500,
+      detail="ROUGE dependency missing. Install backend requirements first.",
+    ) from exc
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(
+      status_code=500, detail="Failed to evaluate ROUGE scores."
+    ) from exc
+
+
+@router.post("/evaluate/bertscore", response_model=BertScoreEvaluationResponse)
+async def evaluate_bertscore_scores(payload: RougeEvaluationRequest):
+  try:
+    from ..evaluation.bertscore_eval import evaluate as evaluate_bertscore
+
+    scores = evaluate_bertscore(summary=payload.summary, reference=payload.reference)
+    return BertScoreEvaluationResponse(**scores)
+  except ModuleNotFoundError as exc:
+    raise HTTPException(
+      status_code=500,
+      detail="BERTScore dependency missing. Install backend requirements first.",
+    ) from exc
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(
+      status_code=500, detail="Failed to evaluate BERTScore scores."
+    ) from exc
+
+
+@router.post("/evaluate", response_model=EvaluationResponse)
+async def evaluate_all_scores(payload: RougeEvaluationRequest):
+  try:
+    from ..evaluation.bertscore_eval import evaluate as evaluate_bertscore
+    from ..evaluation.rouge_eval import evaluate as evaluate_rouge
+
+    rouge_scores = evaluate_rouge(summary=payload.summary, reference=payload.reference)
+    bertscore_scores = evaluate_bertscore(
+      summary=payload.summary, reference=payload.reference
+    )
+    return EvaluationResponse(
+      rouge=RougeEvaluationResponse(**rouge_scores),
+      bertscore=BertScoreEvaluationResponse(**bertscore_scores),
+    )
+  except ModuleNotFoundError as exc:
+    raise HTTPException(
+      status_code=500,
+      detail="Evaluation dependencies missing. Install backend requirements first.",
+    ) from exc
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(status_code=500, detail="Failed to evaluate summary.") from exc

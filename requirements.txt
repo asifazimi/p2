@@ -12,3 +12,5 @@ rouge-score
 bert-score
 pandas
 numpy
+pymupdf
+python-multipart

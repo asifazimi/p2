@@ -1,9 +1,10 @@
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from ..models.model_loader import DEFAULT_MODEL_KEY, ModelKey
+from ..services.pdf_text_extractor import extract_text_from_pdf
 from ..services.summarization_service import summarize
 
 router = APIRouter()
@@ -30,6 +31,10 @@ class ExtractiveSegment(BaseModel):
 class SummarizeResponse(BaseModel):
   summary: str
   segments: list[ExtractiveSegment] | None = None
+
+
+class UploadResponse(BaseModel):
+  text: str
 
 
 class RougeEvaluationRequest(BaseModel):
@@ -74,6 +79,30 @@ async def summarize_text(payload: SummarizeRequest):
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   except Exception as exc:
     raise HTTPException(status_code=500, detail="Failed to summarize text.") from exc
+
+
+@router.post("/upload", response_model=UploadResponse)
+async def upload_pdf(file: UploadFile = File(...)):
+  allowed_content_types = {"application/pdf", "application/x-pdf"}
+  has_pdf_mime_type = file.content_type in allowed_content_types
+  has_pdf_extension = (file.filename or "").lower().endswith(".pdf")
+
+  if not has_pdf_mime_type and not has_pdf_extension:
+    raise HTTPException(status_code=400, detail="Only PDF files are supported.")
+
+  try:
+    pdf_bytes = await file.read()
+    extracted_text = extract_text_from_pdf(pdf_bytes)
+    return UploadResponse(text=extracted_text)
+  except ModuleNotFoundError as exc:
+    raise HTTPException(
+      status_code=500,
+      detail="PDF extraction dependency missing. Install backend requirements first.",
+    ) from exc
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(status_code=500, detail="Failed to extract PDF text.") from exc
 
 
 @router.post("/evaluate/rouge", response_model=RougeEvaluationResponse)

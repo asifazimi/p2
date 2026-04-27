@@ -8,6 +8,9 @@ const countWords = (value) => value.trim().split(/\s+/).filter(Boolean).length;
 
 export default function Home() {
   const [text, setText] = useState("");
+  const [articleUrl, setArticleUrl] = useState("");
+  const [urlStatus, setUrlStatus] = useState("idle");
+  const [urlMessage, setUrlMessage] = useState("");
   const [pdfFile, setPdfFile] = useState(null);
   const [uploadStatus, setUploadStatus] = useState("idle");
   const [uploadMessage, setUploadMessage] = useState("");
@@ -26,7 +29,8 @@ export default function Home() {
   const [evaluating, setEvaluating] = useState(false);
   const isUploading =
     uploadStatus === "uploading" || uploadStatus === "extracting";
-  const isBusy = loading || evaluating || isUploading;
+  const isExtractingUrl = urlStatus === "extracting";
+  const isBusy = loading || evaluating || isUploading || isExtractingUrl;
   const uploadButtonLabel =
     uploadStatus === "uploading"
       ? "Uploading..."
@@ -87,6 +91,53 @@ export default function Home() {
         "Upload failed. Please use a text-based PDF and ensure backend is running.";
       setUploadStatus("error");
       setUploadMessage(typeof detail === "string" ? detail : fallback);
+    }
+  };
+
+  const handleUrlExtract = async () => {
+    const nextUrl = articleUrl.trim();
+    if (!nextUrl) {
+      setUrlStatus("error");
+      setUrlMessage("Please paste a URL first.");
+      return;
+    }
+
+    try {
+      const parsed = new URL(nextUrl);
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        throw new Error("invalid");
+      }
+    } catch (_error) {
+      setUrlStatus("error");
+      setUrlMessage("Invalid URL. Please enter a valid http(s) URL.");
+      return;
+    }
+
+    setUrlStatus("extracting");
+    setUrlMessage("");
+
+    try {
+      const response = await api.post("/extract-url", { url: nextUrl });
+      const extractedText = response.data.text ?? "";
+      const warning = response.data.warning;
+
+      setText(extractedText);
+      setUrlStatus("done");
+      setUploadMessage("");
+      setUploadStatus("idle");
+      setUrlMessage(
+        typeof warning === "string" && warning.trim()
+          ? warning
+          : "URL text extracted. Review input, then click Summarize.",
+      );
+    } catch (error) {
+      const detail = error?.response?.data?.detail;
+      setUrlStatus("error");
+      setUrlMessage(
+        typeof detail === "string"
+          ? detail
+          : "Failed to extract URL text. Please try another article page.",
+      );
     }
   };
 
@@ -219,8 +270,52 @@ export default function Home() {
               <div className="section-heading">
                 <h2 className="section-title">Input</h2>
                 <p className="section-subtitle">
-                  Paste text or upload a text-based PDF to summarize.
+                  Paste text, upload a PDF, or extract from an article URL.
                 </p>
+              </div>
+              <div className="upload-panel">
+                <div className="field-group">
+                  <label htmlFor="url-input" className="field-label">
+                    Article URL (news/blog/text-heavy pages)
+                  </label>
+                  <div className="upload-controls">
+                    <input
+                      id="url-input"
+                      type="url"
+                      className="form-control"
+                      placeholder="Paste article URL..."
+                      value={articleUrl}
+                      onChange={(event) => {
+                        setArticleUrl(event.target.value);
+                        if (urlStatus !== "extracting") {
+                          setUrlStatus("idle");
+                          setUrlMessage("");
+                        }
+                      }}
+                      disabled={isBusy || isExtractingUrl}
+                    />
+                    <button
+                      className="upload-btn"
+                      onClick={handleUrlExtract}
+                      disabled={isBusy || isExtractingUrl || !articleUrl.trim()}
+                    >
+                      {isExtractingUrl ? "Extracting..." : "Extract URL Text"}
+                    </button>
+                  </div>
+                  <p className="upload-meta">
+                    Designed for article-style pages; dynamic or login pages may
+                    fail.
+                  </p>
+                </div>
+                {urlMessage ? (
+                  <p
+                    className={`text-sm ${
+                      urlStatus === "error" ? "text-rose-600" : "text-slate-600"
+                    }`}
+                  >
+                    {urlMessage}
+                  </p>
+                ) : null}
               </div>
               <div className="upload-panel">
                 <div className="field-group">

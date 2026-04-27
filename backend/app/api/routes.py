@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from ..models.model_loader import DEFAULT_MODEL_KEY, ModelKey
 from ..services.pdf_text_extractor import extract_text_from_pdf
 from ..services.summarization_service import summarize
+from ..services.url_text_extractor import extract_text_from_url
 
 router = APIRouter()
 
@@ -35,6 +36,16 @@ class SummarizeResponse(BaseModel):
 
 class UploadResponse(BaseModel):
   text: str
+
+
+class UrlExtractRequest(BaseModel):
+  url: str = Field(..., min_length=1)
+
+
+class UrlExtractResponse(BaseModel):
+  text: str
+  truncated: bool = False
+  warning: str | None = None
 
 
 class RougeEvaluationRequest(BaseModel):
@@ -103,6 +114,33 @@ async def upload_pdf(file: UploadFile = File(...)):
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   except Exception as exc:
     raise HTTPException(status_code=500, detail="Failed to extract PDF text.") from exc
+
+
+@router.post("/extract-url", response_model=UrlExtractResponse)
+async def extract_url(payload: UrlExtractRequest):
+  try:
+    extracted_text, truncated, used_fallback = extract_text_from_url(payload.url)
+    warning = None
+    if truncated:
+      warning = "Article is very long. Input text was truncated for processing."
+    elif used_fallback:
+      warning = "Used fallback extraction. Please review extracted text before summarizing."
+    return UrlExtractResponse(
+      text=extracted_text,
+      truncated=truncated,
+      warning=warning,
+    )
+  except (ModuleNotFoundError, ImportError) as exc:
+    raise HTTPException(
+      status_code=500,
+      detail=(
+        "URL extraction dependency missing. Install backend requirements first."
+      ),
+    ) from exc
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(status_code=500, detail="Failed to extract URL text.") from exc
 
 
 @router.post("/evaluate/rouge", response_model=RougeEvaluationResponse)

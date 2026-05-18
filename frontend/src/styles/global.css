@@ -93,6 +93,10 @@
     @apply relative min-h-28 rounded-2xl border border-slate-200 bg-slate-50 p-4 pb-12 text-sm text-slate-700;
   }
 
+  .summary-panel--busy {
+    @apply opacity-60;
+  }
+
   .copy-btn {
     @apply absolute bottom-3 right-3 rounded-lg border border-slate-200 bg-white/95 p-2 transition hover:bg-slate-50;
   }
@@ -115,5 +119,29 @@
 
   .metric-value {
     @apply mt-1 text-lg font-semibold text-slate-900;
+  }
+
+  .difficulty-badge {
+    @apply inline-flex w-fit rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700;
+  }
+
+  .glossary-panel {
+    @apply rounded-2xl border border-slate-200 bg-slate-50/80 p-4;
+  }
+
+  .glossary-list {
+    @apply space-y-2.5;
+  }
+
+  .glossary-item {
+    @apply rounded-xl border border-slate-200 bg-white px-3 py-2.5;
+  }
+
+  .glossary-term {
+    @apply block text-sm font-semibold text-slate-900;
+  }
+
+  .glossary-definition {
+    @apply mt-1 block text-sm leading-relaxed text-slate-600;
   }
 }

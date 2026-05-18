@@ -5,7 +5,11 @@ from pydantic import BaseModel, Field
 
 from ..models.model_loader import DEFAULT_MODEL_KEY, ModelKey
 from ..services.pdf_text_extractor import extract_text_from_pdf
-from ..services.summarization_service import summarize
+from ..services.summarization_service import (
+  SegmentInput,
+  adjust_summary_difficulty,
+  summarize,
+)
 from ..services.url_text_extractor import extract_text_from_url
 
 router = APIRouter()
@@ -22,6 +26,7 @@ class SummarizeRequest(BaseModel):
   model: ModelKey = DEFAULT_MODEL_KEY
   length: Literal["short", "medium", "long"] = "medium"
   top_k: int | None = Field(default=None, ge=1, le=20)
+  difficulty: Literal["beginner", "intermediate", "academic"] = "intermediate"
 
 
 class ExtractiveSegment(BaseModel):
@@ -29,8 +34,23 @@ class ExtractiveSegment(BaseModel):
   selected: bool
 
 
+class GlossaryTermModel(BaseModel):
+  term: str
+  definition: str
+
+
 class SummarizeResponse(BaseModel):
   summary: str
+  base_summary: str
+  difficulty: Literal["beginner", "intermediate", "academic"]
+  glossary: list[GlossaryTermModel] = []
+  segments: list[ExtractiveSegment] | None = None
+
+
+class AdjustDifficultyRequest(BaseModel):
+  base_summary: str = Field(..., min_length=1)
+  source_text: str = Field(..., min_length=1)
+  difficulty: Literal["beginner", "intermediate", "academic"] = "intermediate"
   segments: list[ExtractiveSegment] | None = None
 
 
@@ -70,6 +90,17 @@ class EvaluationResponse(BaseModel):
   bertscore: BertScoreEvaluationResponse
 
 
+def _segments_for_service(
+  segments: list[ExtractiveSegment] | None,
+) -> list[SegmentInput] | None:
+  if not segments:
+    return None
+  return [
+    {"text": segment.text, "selected": segment.selected}
+    for segment in segments
+  ]
+
+
 @router.post("/summarize", response_model=SummarizeResponse)
 async def summarize_text(payload: SummarizeRequest):
   try:
@@ -79,17 +110,53 @@ async def summarize_text(payload: SummarizeRequest):
       model_key=payload.model,
       length=payload.length,
       top_k=payload.top_k,
+      difficulty=payload.difficulty,
     )
     seg_models = (
       [ExtractiveSegment(**s) for s in result.segments]
       if result.segments
       else None
     )
-    return SummarizeResponse(summary=result.summary, segments=seg_models)
+    return SummarizeResponse(
+      summary=result.summary,
+      base_summary=result.base_summary,
+      difficulty=result.difficulty,
+      glossary=[GlossaryTermModel(term=g.term, definition=g.definition) for g in result.glossary],
+      segments=seg_models,
+    )
   except ValueError as exc:
     raise HTTPException(status_code=400, detail=str(exc)) from exc
   except Exception as exc:
     raise HTTPException(status_code=500, detail="Failed to summarize text.") from exc
+
+
+@router.post("/adjust-difficulty", response_model=SummarizeResponse)
+async def adjust_difficulty(payload: AdjustDifficultyRequest):
+  try:
+    result = adjust_summary_difficulty(
+      base_summary=payload.base_summary,
+      source_text=payload.source_text,
+      difficulty=payload.difficulty,
+      segments=_segments_for_service(payload.segments),
+    )
+    seg_models = (
+      [ExtractiveSegment(**s) for s in result.segments]
+      if result.segments
+      else None
+    )
+    return SummarizeResponse(
+      summary=result.summary,
+      base_summary=result.base_summary,
+      difficulty=result.difficulty,
+      glossary=[GlossaryTermModel(term=g.term, definition=g.definition) for g in result.glossary],
+      segments=seg_models,
+    )
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(
+      status_code=500, detail="Failed to adjust summary difficulty."
+    ) from exc
 
 
 @router.post("/upload", response_model=UploadResponse)

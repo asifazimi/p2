@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import GlossaryPanel from "../components/GlossaryPanel";
 import ModelSelector from "../components/ModelSelector";
 import TextInput from "../components/TextInput";
 import SummaryOutput from "../components/SummaryOutput";
@@ -18,8 +19,14 @@ export default function Home() {
   const [model, setModel] = useState("bart");
   const [length, setLength] = useState("medium");
   const [topK, setTopK] = useState(3);
+  const [difficulty, setDifficulty] = useState("intermediate");
   const [summary, setSummary] = useState("");
+  const [baseSummary, setBaseSummary] = useState("");
   const [generatedSummary, setGeneratedSummary] = useState("");
+  const [glossary, setGlossary] = useState([]);
+  const [adjustingDifficulty, setAdjustingDifficulty] = useState(false);
+  const baseSummaryRef = useRef("");
+  const baseSegmentsRef = useRef(null);
   const [referenceSummary, setReferenceSummary] = useState("");
   const [evaluation, setEvaluation] = useState(null);
   const [evaluationMessage, setEvaluationMessage] = useState("");
@@ -30,7 +37,8 @@ export default function Home() {
   const isUploading =
     uploadStatus === "uploading" || uploadStatus === "extracting";
   const isExtractingUrl = urlStatus === "extracting";
-  const isBusy = loading || evaluating || isUploading || isExtractingUrl;
+  const isBusy =
+    loading || evaluating || isUploading || isExtractingUrl || adjustingDifficulty;
   const uploadButtonLabel =
     uploadStatus === "uploading"
       ? "Uploading..."
@@ -151,6 +159,10 @@ export default function Home() {
     setLoading(true);
     setSummary("");
     setGeneratedSummary("");
+    setBaseSummary("");
+    baseSummaryRef.current = "";
+    baseSegmentsRef.current = null;
+    setGlossary([]);
     setSegments(null);
     setEvaluation(null);
     setEvaluationMessage("");
@@ -159,23 +171,75 @@ export default function Home() {
     try {
       const payload =
         mode === "abstractive"
-          ? { text, mode, model, length }
-          : { text, mode, model, length, top_k: topK };
+          ? { text, mode, model, length, difficulty }
+          : { text, mode, model, length, top_k: topK, difficulty };
       const response = await api.post("/summarize", payload);
       const outputSummary = response.data.summary ?? "";
-      setSummary(outputSummary);
-      setGeneratedSummary(outputSummary);
-      setSegments(
+      const rawBaseSummary =
+        response.data.base_summary ?? response.data.baseSummary ?? outputSummary;
+      const nextSegments =
         mode === "extractive" && Array.isArray(response.data.segments)
           ? response.data.segments
-          : null,
-      );
+          : null;
+
+      baseSummaryRef.current = rawBaseSummary;
+      baseSegmentsRef.current = nextSegments
+        ? nextSegments.map((segment) => ({ ...segment }))
+        : null;
+
+      setSummary(outputSummary);
+      setGeneratedSummary(outputSummary);
+      setBaseSummary(rawBaseSummary);
+      setGlossary(Array.isArray(response.data.glossary) ? response.data.glossary : []);
+      setSegments(nextSegments);
     } catch (error) {
       setSummary("Failed to summarize text. Make sure the backend is running.");
       setGeneratedSummary("");
+      setBaseSummary("");
+      baseSummaryRef.current = "";
+      baseSegmentsRef.current = null;
+      setGlossary([]);
       setSegments(null);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDifficultyChange = async (nextDifficulty) => {
+    const rawBase = baseSummaryRef.current?.trim() || baseSummary.trim();
+    if (!rawBase || !text.trim()) {
+      setDifficulty(nextDifficulty);
+      return;
+    }
+
+    setAdjustingDifficulty(true);
+    setCopyStatus("idle");
+
+    try {
+      const payload = {
+        base_summary: rawBase,
+        source_text: text,
+        difficulty: nextDifficulty,
+      };
+      if (Array.isArray(baseSegmentsRef.current) && baseSegmentsRef.current.length > 0) {
+        payload.segments = baseSegmentsRef.current;
+      }
+
+      const response = await api.post("/adjust-difficulty", payload);
+      const outputSummary = response.data.summary ?? "";
+
+      setDifficulty(nextDifficulty);
+      setSummary(outputSummary);
+      setGeneratedSummary(outputSummary);
+      setGlossary(Array.isArray(response.data.glossary) ? response.data.glossary : []);
+
+      if (Array.isArray(response.data.segments) && response.data.segments.length > 0) {
+        setSegments(response.data.segments);
+      }
+    } catch (_error) {
+      setSummary("Failed to adjust reading level. Make sure the backend is running.");
+    } finally {
+      setAdjustingDifficulty(false);
     }
   };
 
@@ -235,8 +299,8 @@ export default function Home() {
               Text Summarization Studio
             </h1>
             <p className="text-sm leading-6 text-slate-600">
-              Generate concise summaries, compare them with a reference, and
-              inspect quality metrics in one place.
+              Summarize research papers and articles, then simplify them for
+              students with reading levels and a key-term glossary.
             </p>
           </div>
         </header>
@@ -247,7 +311,7 @@ export default function Home() {
               <div className="section-heading">
                 <h2 className="section-title">Summary</h2>
                 <p className="section-subtitle">
-                  Review the generated summary and copy it when ready.
+                  Student-friendly summary with reading level and key-term glossary.
                 </p>
               </div>
 
@@ -257,11 +321,18 @@ export default function Home() {
                 onCopy={handleCopySummary}
                 copyStatus={copyStatus}
                 loading={loading}
+                difficulty={baseSummaryRef.current || baseSummary ? difficulty : null}
+                adjustingDifficulty={adjustingDifficulty}
               />
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>{summaryWords} words</span>
                 <span>{generatedSummary.length} characters</span>
               </div>
+              <GlossaryPanel
+                glossary={glossary}
+                loading={loading || adjustingDifficulty}
+                difficulty={difficulty}
+              />
             </section>
           </aside>
 
@@ -443,6 +514,28 @@ export default function Home() {
                   />
                 </div>
               ) : null}
+
+              <div className="field-group max-w-sm">
+                <label htmlFor="reading-level" className="field-label">
+                  Reading level
+                </label>
+                <select
+                  id="reading-level"
+                  className="form-control"
+                  value={difficulty}
+                  onChange={(event) => handleDifficultyChange(event.target.value)}
+                  disabled={isBusy}
+                >
+                  <option value="beginner">Beginner — plain language</option>
+                  <option value="intermediate">Intermediate — balanced</option>
+                  <option value="academic">Academic — original style</option>
+                </select>
+                <p className="text-xs text-slate-500">
+                  {baseSummary
+                    ? "Switch level to instantly rewrite the summary and glossary."
+                    : "Applied after summarization to simplify complex language."}
+                </p>
+              </div>
 
               <button
                 className="primary-btn"

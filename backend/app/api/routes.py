@@ -90,6 +90,16 @@ class EvaluationResponse(BaseModel):
   bertscore: BertScoreEvaluationResponse
 
 
+class CoherenceEvaluationRequest(BaseModel):
+  summary: str = Field(..., min_length=1)
+
+
+class CoherenceEvaluationResponse(BaseModel):
+  score: float
+  sentence_count: int
+  label: str
+
+
 def _segments_for_service(
   segments: list[ExtractiveSegment] | None,
 ) -> list[SegmentInput] | None:
@@ -247,6 +257,26 @@ async def evaluate_bertscore_scores(payload: RougeEvaluationRequest):
   except Exception as exc:
     raise HTTPException(
       status_code=500, detail="Failed to evaluate BERTScore scores."
+    ) from exc
+
+
+@router.post("/evaluate/coherence", response_model=CoherenceEvaluationResponse)
+async def evaluate_coherence(payload: CoherenceEvaluationRequest):
+  try:
+    from ..evaluation.coherence_eval import evaluate as evaluate_coherence
+
+    result = evaluate_coherence(summary=payload.summary)
+    return CoherenceEvaluationResponse(**result)
+  except ModuleNotFoundError as exc:
+    raise HTTPException(
+      status_code=500,
+      detail="Coherence evaluation dependency missing. Install backend requirements first.",
+    ) from exc
+  except ValueError as exc:
+    raise HTTPException(status_code=400, detail=str(exc)) from exc
+  except Exception as exc:
+    raise HTTPException(
+      status_code=500, detail="Failed to evaluate coherence."
     ) from exc
 
 

@@ -34,11 +34,14 @@ export default function Home() {
   const [segments, setSegments] = useState(null);
   const [loading, setLoading] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
+  const [coherence, setCoherence] = useState(null);
+  const [coherenceMessage, setCoherenceMessage] = useState("");
+  const [evaluatingCoherence, setEvaluatingCoherence] = useState(false);
   const isUploading =
     uploadStatus === "uploading" || uploadStatus === "extracting";
   const isExtractingUrl = urlStatus === "extracting";
   const isBusy =
-    loading || evaluating || isUploading || isExtractingUrl || adjustingDifficulty;
+    loading || evaluating || evaluatingCoherence || isUploading || isExtractingUrl || adjustingDifficulty;
   const uploadButtonLabel =
     uploadStatus === "uploading"
       ? "Uploading..."
@@ -166,6 +169,8 @@ export default function Home() {
     setSegments(null);
     setEvaluation(null);
     setEvaluationMessage("");
+    setCoherence(null);
+    setCoherenceMessage("");
     setCopyStatus("idle");
 
     try {
@@ -286,6 +291,31 @@ export default function Home() {
       );
     } finally {
       setEvaluating(false);
+    }
+  };
+
+  const handleEvaluateCoherence = async () => {
+    if (!generatedSummary.trim()) {
+      setCoherence(null);
+      setCoherenceMessage("Generate a summary first.");
+      return;
+    }
+
+    setEvaluatingCoherence(true);
+    setCoherence(null);
+    setCoherenceMessage("");
+
+    try {
+      const response = await api.post("/evaluate/coherence", {
+        summary: generatedSummary,
+      });
+      setCoherence(response.data);
+    } catch (error) {
+      setCoherenceMessage(
+        "Failed to evaluate coherence. Make sure the backend is running.",
+      );
+    } finally {
+      setEvaluatingCoherence(false);
     }
   };
 
@@ -544,6 +574,44 @@ export default function Home() {
               >
                 {loading ? "Summarizing..." : "Summarize"}
               </button>
+            </section>
+
+            <section className="surface-card space-y-5">
+              <div className="section-heading">
+                <h2 className="section-title">Coherence Check</h2>
+                <p className="section-subtitle">
+                  Evaluate how well the summary flows — no reference needed.
+                </p>
+              </div>
+
+              <button
+                className="secondary-btn"
+                onClick={handleEvaluateCoherence}
+                disabled={isBusy}
+              >
+                {evaluatingCoherence ? "Checking..." : "Check Coherence"}
+              </button>
+
+              {coherenceMessage ? (
+                <div className="alert-warning">{coherenceMessage}</div>
+              ) : null}
+
+              {coherence ? (
+                <div className="metric-grid">
+                  <article className="metric-card">
+                    <p className="metric-label">Coherence Score</p>
+                    <p className="metric-value">{coherence.score.toFixed(2)}</p>
+                  </article>
+                  <article className="metric-card">
+                    <p className="metric-label">Rating</p>
+                    <p className="metric-value">{coherence.label}</p>
+                  </article>
+                  <article className="metric-card">
+                    <p className="metric-label">Sentences</p>
+                    <p className="metric-value">{coherence.sentence_count}</p>
+                  </article>
+                </div>
+              ) : null}
             </section>
 
             <section className="surface-card space-y-5">

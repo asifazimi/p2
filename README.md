@@ -406,6 +406,17 @@ Example response:
 
 ---
 
+---
+
+# Further Improvements
+
+- Evaluation improvment, comparsion with original document, to check for example the coherence of the summary
+- Simplication and accessiblity (because i said that my application will make it long pdf short and easy to read for students)
+- User-feedback
+- Fine-tuning
+
+---
+
 # Future Improvements
 
 - Highlight extractive sentences in the original text in the UI

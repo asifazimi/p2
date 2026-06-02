@@ -16,10 +16,10 @@ SegmentInput: TypeAlias = ExtractiveSegment | dict[str, str | bool]
 
 LengthKey = str
 
-_LENGTH_CONFIG: dict[LengthKey, tuple[int, int]] = {
-  "short": (18, 70),
-  "medium": (30, 130),
-  "long": (60, 220),
+_LENGTH_CONFIG: dict[LengthKey, tuple[int, int, float]] = {
+  "short": (50, 150, 1.0),
+  "medium": (100, 300, 1.5),
+  "long": (200, 512, 2.0),
 }
 
 
@@ -58,7 +58,7 @@ def summarize(
   tokenizer = model_bundle.tokenizer
   model = cast(Any, model_bundle.model)
   source_text = f"{model_bundle.prompt_prefix}{processed_text}"
-  min_length, max_length = _LENGTH_CONFIG[length]
+  min_length, max_length, length_penalty = _LENGTH_CONFIG[length]
 
   model_device = next(model.parameters()).device
   inputs = tokenizer(
@@ -75,6 +75,8 @@ def summarize(
       num_beams=4,
       max_length=max_length,
       min_length=min_length,
+      length_penalty=length_penalty,
+      no_repeat_ngram_size=3,
       early_stopping=True,
     )
 

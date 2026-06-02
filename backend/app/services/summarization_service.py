@@ -18,8 +18,8 @@ LengthKey = str
 
 _LENGTH_CONFIG: dict[LengthKey, tuple[int, int, float]] = {
   "short": (50, 150, 1.0),
-  "medium": (100, 300, 1.5),
-  "long": (200, 512, 2.0),
+  "medium": (100, 300, 1.2),
+  "long": (200, 512, 1.5),
 }
 
 
@@ -72,7 +72,7 @@ def summarize(
   with torch.no_grad():
     summary_ids = model.generate(
       **inputs,
-      num_beams=4,
+      num_beams=6,
       max_length=max_length,
       min_length=min_length,
       length_penalty=length_penalty,

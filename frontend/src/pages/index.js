@@ -306,8 +306,9 @@ export default function Home() {
     setCoherenceMessage("");
 
     try {
+      const rawBase = baseSummaryRef.current?.trim() || baseSummary?.trim();
       const response = await api.post("/evaluate/coherence", {
-        summary: generatedSummary,
+        summary: rawBase || generatedSummary,
       });
       setCoherence(response.data);
     } catch (error) {
